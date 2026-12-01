@@ -17,6 +17,7 @@ import { ContestApplicationPage } from "./app/modules/applications/pages/contest
 import { RealEstatesPage } from "./app/modules/admin/pages/real-estates";
 import { RealEstateDetailPage } from "./app/modules/admin/pages/real-estate-detail";
 import { ReportsPage } from "./app/modules/admin/pages/reports";
+import { UsersPage } from "./app/modules/admin/pages/users";
 import ForgotPasswordPage from "./app/modules/auth/pages/forgot-password";
 import ResetPasswordPage from "./app/modules/auth/pages/reset-password";
 import { useAuth } from "@/hooks/use-auth";
@@ -164,6 +165,10 @@ export const router = createBrowserRouter([
       {
         path: "imobiliarias/:id",
         element: <RealEstateDetailPage />,
+      },
+      {
+        path: "usuarios",
+        element: <UsersPage />,
       },
       {
         path: "relatorios",

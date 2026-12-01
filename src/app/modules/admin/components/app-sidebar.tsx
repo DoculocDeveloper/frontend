@@ -10,6 +10,7 @@ import {
   MessageSquareWarning,
   PlusCircle,
   Settings,
+  Users,
 } from "lucide-react";
 
 import doculocLogo from "@/assets/logo.svg";
@@ -54,6 +55,7 @@ const adminItems: NavItem[] = [
   },
   { title: "Contratos", href: "/admin/contratos", icon: FileClock },
   { title: "Imobiliárias", href: "/admin/imobiliarias", icon: Building2 },
+  { title: "Usuários", href: "/admin/usuarios", icon: Users },
   { title: "Relatórios", href: "/admin/relatorios", icon: BarChart3 },
 ];
 
