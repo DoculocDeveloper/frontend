@@ -504,8 +504,8 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
         />
       </div>
 
-      {/* Ranking: Qual imobiliária fecha mais (exibido para Admin) */}
-      {isAdmin && topRealEstates.length > 0 ? (
+      {/* Ranking: Qual imobiliária fecha mais */}
+      {topRealEstates.length > 0 ? (
         <div className="rounded-3xl border bg-white/85 p-5 shadow-sm backdrop-blur space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -586,11 +586,9 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                   <TableHead className="h-11 px-4 text-xs uppercase tracking-wider text-muted-foreground">
                     Locatário
                   </TableHead>
-                  {isAdmin ? (
                     <TableHead className="h-11 px-4 text-xs uppercase tracking-wider text-muted-foreground">
                       Imobiliária
                     </TableHead>
-                  ) : null}
                   <TableHead className="h-11 px-4 text-xs uppercase tracking-wider text-muted-foreground">
                     Pacote / Aluguel
                   </TableHead>
@@ -624,14 +622,12 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                         </p>
                       </div>
                     </TableCell>
-                    {isAdmin ? (
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs text-foreground">
-                          <Building2 className="size-3.5 text-muted-foreground shrink-0" />
-                          <span className="truncate max-w-44">{item.requesterName}</span>
-                        </div>
-                      </TableCell>
-                    ) : null}
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center gap-1.5 text-xs text-foreground">
+                        <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate max-w-44">{item.requesterName}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="px-4 py-3 whitespace-nowrap">
                       <p className="font-medium text-sm text-foreground">
                         {formatCurrency(item.packageValue)}

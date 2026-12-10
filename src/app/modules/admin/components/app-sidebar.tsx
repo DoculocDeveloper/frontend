@@ -102,6 +102,11 @@ const sellerItems: NavItem[] = [
     href: "/real_estate/contratos",
     icon: FileClock,
   },
+  {
+    title: "Financeiro",
+    href: "/real_estate/financeiro",
+    icon: Wallet,
+  },
 ];
 
 function isActivePath(pathname: string, href: string) {

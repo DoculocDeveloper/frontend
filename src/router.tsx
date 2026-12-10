@@ -94,11 +94,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "financeiro",
-        element: (
-          <SellerRestrictedRoute>
-            <FinancialPage />
-          </SellerRestrictedRoute>
-        ),
+        element: <FinancialPage />,
       },
       {
         path: "consultas/:applicationId",
