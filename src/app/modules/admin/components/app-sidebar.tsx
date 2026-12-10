@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Settings,
   Users,
+  Wallet,
 } from "lucide-react";
 
 import doculocLogo from "@/assets/logo.svg";
@@ -54,6 +55,7 @@ const adminItems: NavItem[] = [
     icon: MessageSquareWarning,
   },
   { title: "Contratos", href: "/admin/contratos", icon: FileClock },
+  { title: "Financeiro", href: "/admin/financeiro", icon: Wallet },
   { title: "Imobiliárias", href: "/admin/imobiliarias", icon: Building2 },
   { title: "Usuários", href: "/admin/usuarios", icon: Users },
   { title: "Relatórios", href: "/admin/relatorios", icon: BarChart3 },
@@ -75,6 +77,11 @@ const realEstateItems: NavItem[] = [
     title: "Contratos",
     href: "/real_estate/contratos",
     icon: FileClock,
+  },
+  {
+    title: "Financeiro",
+    href: "/real_estate/financeiro",
+    icon: Wallet,
   },
   {
     title: "Configurações",

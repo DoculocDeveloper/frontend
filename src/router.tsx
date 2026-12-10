@@ -18,6 +18,7 @@ import { RealEstatesPage } from "./app/modules/admin/pages/real-estates";
 import { RealEstateDetailPage } from "./app/modules/admin/pages/real-estate-detail";
 import { ReportsPage } from "./app/modules/admin/pages/reports";
 import { UsersPage } from "./app/modules/admin/pages/users";
+import { FinancialPage } from "./app/modules/applications/pages/financial-page";
 import ForgotPasswordPage from "./app/modules/auth/pages/forgot-password";
 import ResetPasswordPage from "./app/modules/auth/pages/reset-password";
 import { useAuth } from "@/hooks/use-auth";
@@ -92,6 +93,14 @@ export const router = createBrowserRouter([
         element: <ContractsPage />,
       },
       {
+        path: "financeiro",
+        element: (
+          <SellerRestrictedRoute>
+            <FinancialPage />
+          </SellerRestrictedRoute>
+        ),
+      },
+      {
         path: "consultas/:applicationId",
         element: <ApplicationDetailPage />,
       },
@@ -153,6 +162,10 @@ export const router = createBrowserRouter([
       {
         path: "contratos",
         element: <ContractsPage isAdmin />,
+      },
+      {
+        path: "financeiro",
+        element: <FinancialPage isAdmin />,
       },
       {
         path: "consultas/:applicationId",
