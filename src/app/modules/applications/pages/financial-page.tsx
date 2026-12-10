@@ -70,10 +70,12 @@ type PayoutModalState = {
 function PayoutCell({
   payout,
   isAdmin,
+  actionLabel,
   onPayClick,
 }: {
   payout: PayoutInfo;
   isAdmin: boolean;
+  actionLabel: string;
   onPayClick: () => void;
 }) {
   if (payout.status === "PAID") {
@@ -152,7 +154,7 @@ function PayoutCell({
           className="h-7 rounded-lg px-2.5 text-xs font-medium border-primary/30 text-primary hover:bg-primary/5"
           onClick={onPayClick}
         >
-          Pagar
+          {actionLabel}
         </Button>
       ) : null}
     </div>
@@ -165,6 +167,8 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
   const [datePreset, setDatePreset] = useState<DatePreset>("thisMonth");
   const [selectedRealEstateId, setSelectedRealEstateId] = useState<string>("ALL");
+  const [doculocFilter, setDoculocFilter] = useState<"ALL" | "PAID" | "PENDING" | "EXEMPT">("ALL");
+  const [partnerFilter, setPartnerFilter] = useState<"ALL" | "PAID" | "PENDING" | "EXEMPT">("ALL");
 
   const [startDate, setStartDate] = useState<string>(() => {
     const now = new Date();
@@ -289,6 +293,15 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
     totalPartnerPaid: 0,
   };
   const items = data?.items ?? [];
+  const filteredItems = items.filter((item) => {
+    if (doculocFilter !== "ALL" && item.doculocPayout.status !== doculocFilter) {
+      return false;
+    }
+    if (partnerFilter !== "ALL" && item.partnerPayout.status !== partnerFilter) {
+      return false;
+    }
+    return true;
+  });
   const topRealEstates = data?.topRealEstates ?? [];
 
   return (
@@ -334,7 +347,10 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
             ))}
           </div>
 
-          {(datePreset !== "thisMonth" || selectedRealEstateId !== "ALL") && (
+          {(datePreset !== "thisMonth" ||
+            selectedRealEstateId !== "ALL" ||
+            doculocFilter !== "ALL" ||
+            partnerFilter !== "ALL") && (
             <Button
               type="button"
               variant="ghost"
@@ -342,6 +358,8 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
               className="h-8 gap-1.5 text-xs text-muted-foreground"
               onClick={() => {
                 setSelectedRealEstateId("ALL");
+                setDoculocFilter("ALL");
+                setPartnerFilter("ALL");
                 handlePreset("thisMonth");
               }}
             >
@@ -404,6 +422,56 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                 setDatePreset("custom");
               }}
             />
+          </div>
+
+          {isAdmin ? (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Repasse Doculoc
+              </label>
+              <Select
+                value={doculocFilter}
+                onValueChange={(v) =>
+                  setDoculocFilter(v as "ALL" | "PAID" | "PENDING" | "EXEMPT")
+                }
+              >
+                <SelectTrigger className="h-10 bg-white">
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todos</SelectItem>
+                  <SelectItem value="PAID">Recebido</SelectItem>
+                  <SelectItem value="PENDING">Não recebido (Pendente)</SelectItem>
+                  <SelectItem value="EXEMPT">Isento</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isAdmin ? "Repasse Parceiro" : "Status do Repasse"}
+            </label>
+            <Select
+              value={partnerFilter}
+              onValueChange={(v) =>
+                setPartnerFilter(v as "ALL" | "PAID" | "PENDING" | "EXEMPT")
+              }
+            >
+              <SelectTrigger className="h-10 bg-white">
+                <SelectValue placeholder="Todos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Todos</SelectItem>
+                <SelectItem value="PAID">
+                  {isAdmin ? "Pago" : "Recebido"}
+                </SelectItem>
+                <SelectItem value="PENDING">
+                  {isAdmin ? "Não pago (Pendente)" : "Não recebido (Pendente)"}
+                </SelectItem>
+                <SelectItem value="EXEMPT">Isento</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -490,11 +558,11 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
             <div key={i} className="h-20 animate-pulse rounded-3xl border bg-white/70" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<FileCheck2 className="size-7" />}
-          title="Nenhum contrato assinado no período"
-          description="Ajuste o filtro de datas para visualizar outros contratos assinados e seus repasses."
+          title="Nenhum contrato encontrado"
+          description="Ajuste os filtros de data ou status de repasse para visualizar os contratos."
         />
       ) : (
         <div className="overflow-hidden rounded-3xl border bg-white/85 shadow-sm backdrop-blur">
@@ -508,7 +576,7 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
               </p>
             </div>
             <Badge variant="outline" className="font-semibold">
-              {items.length} {items.length === 1 ? "contrato" : "contratos"}
+              {filteredItems.length} {filteredItems.length === 1 ? "contrato" : "contratos"}
             </Badge>
           </div>
           <div className="overflow-x-auto">
@@ -544,7 +612,7 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => (
+                {filteredItems.map((item) => (
                   <TableRow key={item.contractId}>
                     <TableCell className="px-4 py-3">
                       <div className="min-w-0">
@@ -582,6 +650,7 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                       <PayoutCell
                         payout={item.doculocPayout}
                         isAdmin={isAdmin}
+                        actionLabel="Receber"
                         onPayClick={() => openPayModal(item, "DOCULOC")}
                       />
                     </TableCell>
@@ -589,6 +658,7 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                       <PayoutCell
                         payout={item.partnerPayout}
                         isAdmin={isAdmin}
+                        actionLabel="Pagar"
                         onPayClick={() => openPayModal(item, "PARTNER")}
                       />
                     </TableCell>
@@ -685,10 +755,14 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
                     Cancelar
                   </Button>
                   <Button type="submit" disabled={payoutMutation.isPending}>
-                    {payoutMutation.isPending ? (
+                  {payoutMutation.isPending ? (
                       <Loader2 className="size-4 animate-spin mr-1.5" />
                     ) : null}
-                    {isExempt ? "Confirmar como Isento" : "Confirmar pagamento"}
+                    {isExempt
+                      ? "Confirmar como Isento"
+                      : payoutModal.target === "DOCULOC"
+                      ? "Confirmar recebimento"
+                      : "Confirmar pagamento"}
                   </Button>
                 </DialogFooter>
               </form>
