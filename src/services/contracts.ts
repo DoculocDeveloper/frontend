@@ -192,4 +192,34 @@ export async function downloadSignedContract(
   window.setTimeout(() => {
     window.URL.revokeObjectURL(url);
   }, 1000);
-}
+}
+
+export type ContractClientSummary = {
+  id: string;
+  name: string;
+  activeMonth: number;
+  activeConsolidated: number;
+  approvedNotSigned: number;
+  rejected: number;
+};
+
+export type ContractsSummaryResponse = {
+  month: string;
+  totals: {
+    activeMonth: number;
+    activeConsolidated: number;
+    approvedNotSigned: number;
+    rejected: number;
+  };
+  byClient: ContractClientSummary[];
+};
+
+export async function getContractsSummary(params?: {
+  month?: string;
+  requesterId?: string;
+}) {
+  const response = await api.get<ContractsSummaryResponse>("/contracts/summary", {
+    params,
+  });
+  return response.data;
+}

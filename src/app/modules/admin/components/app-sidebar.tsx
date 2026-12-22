@@ -1,9 +1,10 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   Building2,
+  ChevronRight,
   ClipboardList,
   FileClock,
   LayoutDashboard,
@@ -24,8 +25,12 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarSeparator,
   useSidebar,
@@ -40,10 +45,20 @@ type NavItem = {
   title: string;
   href: string;
   icon: ComponentType<{ className?: string }>;
+  subItems?: NavItem[];
 };
 
 const adminItems: NavItem[] = [
-  { title: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+  {
+    title: "Dashboard",
+    href: "/admin/dashboard",
+    icon: LayoutDashboard,
+    subItems: [
+      { title: "Contratos", href: "/admin/contratos", icon: FileClock },
+      { title: "Financeiro", href: "/admin/financeiro", icon: Wallet },
+      { title: "Relatórios", href: "/admin/relatorios", icon: BarChart3 },
+    ],
+  },
   {
     title: "Todas as consultas",
     href: "/admin/consultas",
@@ -54,15 +69,20 @@ const adminItems: NavItem[] = [
     href: "/admin/contestacoes",
     icon: MessageSquareWarning,
   },
-  { title: "Contratos", href: "/admin/contratos", icon: FileClock },
-  { title: "Financeiro", href: "/admin/financeiro", icon: Wallet },
   { title: "Imobiliárias", href: "/admin/imobiliarias", icon: Building2 },
   { title: "Usuários", href: "/admin/usuarios", icon: Users },
-  { title: "Relatórios", href: "/admin/relatorios", icon: BarChart3 },
 ];
 
 const realEstateItems: NavItem[] = [
-  { title: "Dashboard", href: "/real_estate/dashboard", icon: LayoutDashboard },
+  {
+    title: "Dashboard",
+    href: "/real_estate/dashboard",
+    icon: LayoutDashboard,
+    subItems: [
+      { title: "Contratos", href: "/real_estate/contratos", icon: FileClock },
+      { title: "Financeiro", href: "/real_estate/financeiro", icon: Wallet },
+    ],
+  },
   {
     title: "Nova consulta",
     href: "/real_estate/nova-consulta",
@@ -74,16 +94,6 @@ const realEstateItems: NavItem[] = [
     icon: ClipboardList,
   },
   {
-    title: "Contratos",
-    href: "/real_estate/contratos",
-    icon: FileClock,
-  },
-  {
-    title: "Financeiro",
-    href: "/real_estate/financeiro",
-    icon: Wallet,
-  },
-  {
     title: "Configurações",
     href: "/real_estate/configuracoes",
     icon: Settings,
@@ -91,21 +101,19 @@ const realEstateItems: NavItem[] = [
 ];
 
 const sellerItems: NavItem[] = [
-  { title: "Dashboard", href: "/real_estate/dashboard", icon: LayoutDashboard },
+  {
+    title: "Dashboard",
+    href: "/real_estate/dashboard",
+    icon: LayoutDashboard,
+    subItems: [
+      { title: "Contratos", href: "/real_estate/contratos", icon: FileClock },
+      { title: "Financeiro", href: "/real_estate/financeiro", icon: Wallet },
+    ],
+  },
   {
     title: "Minhas consultas",
     href: "/real_estate/consultas",
     icon: ClipboardList,
-  },
-  {
-    title: "Contratos",
-    href: "/real_estate/contratos",
-    icon: FileClock,
-  },
-  {
-    title: "Financeiro",
-    href: "/real_estate/financeiro",
-    icon: Wallet,
   },
 ];
 
@@ -120,6 +128,7 @@ export function AppSidebar() {
   const location = useLocation();
   const role = normalizeRole(session?.user.role);
   const basePath = getRoleBasePath(role);
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
 
   const { data: unreadData } = useQuery({
     queryKey: ["unread-applications-count"],
@@ -178,6 +187,8 @@ export function AppSidebar() {
                 const active = isActivePath(location.pathname, item.href);
                 const isConsultasItem = item.href === "/admin/consultas";
                 const showUnreadBadge = isConsultasItem && unreadCount > 0;
+                const hasSubItems = Boolean(item.subItems?.length);
+                const isSubOpen = openMenus[item.href] ?? true;
 
                 return (
                   <SidebarMenuItem key={item.href}>
@@ -193,7 +204,15 @@ export function AppSidebar() {
                     >
                       <Link
                         to={item.href}
-                        onClick={closeMobileNav}
+                        onClick={() => {
+                          if (hasSubItems) {
+                            setOpenMenus((prev) => ({
+                              ...prev,
+                              [item.href]: true,
+                            }));
+                          }
+                          closeMobileNav();
+                        }}
                         className="flex items-center gap-2 w-full"
                       >
                         <Icon className="size-4 shrink-0" />
@@ -208,6 +227,59 @@ export function AppSidebar() {
                         ) : null}
                       </Link>
                     </SidebarMenuButton>
+                    {hasSubItems ? (
+                      <>
+                        <SidebarMenuAction
+                          type="button"
+                          aria-label={
+                            isSubOpen
+                              ? `Recolher submenu de ${item.title}`
+                              : `Expandir submenu de ${item.title}`
+                          }
+                          onClick={() =>
+                            setOpenMenus((prev) => ({
+                              ...prev,
+                              [item.href]: !isSubOpen,
+                            }))
+                          }
+                          className="rounded-lg"
+                        >
+                          <ChevronRight
+                            className={`size-4 transition-transform duration-200 ${
+                              isSubOpen ? "rotate-90" : ""
+                            }`}
+                          />
+                        </SidebarMenuAction>
+                        {isSubOpen ? (
+                          <SidebarMenuSub>
+                            {item.subItems!.map((subItem) => {
+                              const SubIcon = subItem.icon;
+                              const subActive = isActivePath(
+                                location.pathname,
+                                subItem.href,
+                              );
+                              return (
+                                <SidebarMenuSubItem key={subItem.href}>
+                                  <SidebarMenuSubButton
+                                    asChild
+                                    isActive={subActive}
+                                    className="rounded-xl"
+                                  >
+                                    <Link
+                                      to={subItem.href}
+                                      onClick={closeMobileNav}
+                                    >
+                                      <SubIcon className="size-4 shrink-0" />
+                                      <span>{subItem.title}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              );
+                            })}
+                          </SidebarMenuSub>
+                        ) : null}
+                      </>
+                    ) : null}
                   </SidebarMenuItem>
                 );
               })}

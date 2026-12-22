@@ -1,14 +1,51 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Download, FileCheck2, FileClock, FileSearch, Search } from "lucide-react";
+import {
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Download,
+  FileCheck2,
+  FileClock,
+  FileSearch,
+  FilterX,
+  Search,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
-import { EmptyState, PageHeader, PageShell } from "@/app/modules/_components/page-shell";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  EmptyState,
+  MetricCard,
+  PageHeader,
+  PageShell,
+} from "@/app/modules/_components/page-shell";
 import { listRentalApplications } from "@/services/rental-applications";
-import { downloadContract, downloadSignedContract } from "@/services/contracts";
+import {
+  downloadContract,
+  downloadSignedContract,
+  getContractsSummary,
+} from "@/services/contracts";
 import { getApiErrorMessage } from "@/services/api";
 import type { RentalApplication } from "@/types/doculoc";
 import { cn } from "@/lib/utils";
@@ -16,10 +53,27 @@ import { ApplicationsTable } from "../components/applications-table";
 
 type ContractTab = "PENDING" | "SIGNED";
 
+function getCurrentMonthValue() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMonthLabel(monthValue: string) {
+  const [year, month] = monthValue.split("-");
+  if (!year || !month) return monthValue;
+  const date = new Date(Number(year), Number(month) - 1, 1);
+  return new Intl.DateTimeFormat("pt-BR", {
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 export function ContractsPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const [activeTab, setActiveTab] = useState<ContractTab>("PENDING");
   const [documentInput, setDocumentInput] = useState("");
   const [debouncedDocument, setDebouncedDocument] = useState("");
+  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthValue);
+  const [selectedClientId, setSelectedClientId] = useState<string>("ALL");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(20);
   const basePath = isAdmin ? "/admin" : "/real_estate";
@@ -38,13 +92,49 @@ export function ContractsPage({ isAdmin = false }: { isAdmin?: boolean }) {
     setPage(1);
   }
 
+  const activeRequesterId =
+    selectedClientId !== "ALL" ? selectedClientId : undefined;
+
+  // 0. Resumo de métricas de contratos (geral e por cliente)
+  const { data: summaryData } = useQuery({
+    queryKey: ["contracts-summary", selectedMonth, isAdmin],
+    queryFn: () => getContractsSummary({ month: selectedMonth }),
+  });
+
+  const byClient = summaryData?.byClient ?? [];
+  const selectedClientSummary = activeRequesterId
+    ? byClient.find((c) => c.id === activeRequesterId)
+    : undefined;
+  const displayedTotals = selectedClientSummary
+    ? {
+        activeMonth: selectedClientSummary.activeMonth,
+        activeConsolidated: selectedClientSummary.activeConsolidated,
+        approvedNotSigned: selectedClientSummary.approvedNotSigned,
+        rejected: selectedClientSummary.rejected,
+      }
+    : (summaryData?.totals ?? {
+        activeMonth: 0,
+        activeConsolidated: 0,
+        approvedNotSigned: 0,
+        rejected: 0,
+      });
+
   // 1. Busca lista de contratos paginada para a aba ativa
   const { data: listData, isLoading } = useQuery({
-    queryKey: ["contracts-tab-list", activeTab, debouncedDocument, page, perPage, isAdmin],
+    queryKey: [
+      "contracts-tab-list",
+      activeTab,
+      debouncedDocument,
+      activeRequesterId,
+      page,
+      perPage,
+      isAdmin,
+    ],
     queryFn: () =>
       listRentalApplications({
         contractView: activeTab,
         document: debouncedDocument,
+        requesterId: activeRequesterId,
         page,
         perPage,
       }),
@@ -52,11 +142,17 @@ export function ContractsPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
   // 2. Contagem e status de Pendentes
   const { data: pendingCountData } = useQuery({
-    queryKey: ["contracts-count-pending", debouncedDocument, isAdmin],
+    queryKey: [
+      "contracts-count-pending",
+      debouncedDocument,
+      activeRequesterId,
+      isAdmin,
+    ],
     queryFn: () =>
       listRentalApplications({
         contractView: "PENDING",
         document: debouncedDocument,
+        requesterId: activeRequesterId,
         page: 1,
         perPage: 1,
       }),
@@ -64,11 +160,17 @@ export function ContractsPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
   // 3. Contagem e status de Assinados (100% assinados)
   const { data: signedCountData } = useQuery({
-    queryKey: ["contracts-count-signed", debouncedDocument, isAdmin],
+    queryKey: [
+      "contracts-count-signed",
+      debouncedDocument,
+      activeRequesterId,
+      isAdmin,
+    ],
     queryFn: () =>
       listRentalApplications({
         contractView: "SIGNED",
         document: debouncedDocument,
+        requesterId: activeRequesterId,
         page: 1,
         perPage: 1,
       }),
@@ -134,6 +236,166 @@ export function ContractsPage({ isAdmin = false }: { isAdmin?: boolean }) {
         title={title}
         description={description}
       />
+
+      {/* Filtros de Mês e Cliente */}
+      <div className="flex flex-col gap-3 rounded-2xl border bg-white/85 p-4 shadow-sm backdrop-blur sm:flex-row sm:items-end sm:justify-between sm:rounded-3xl">
+        <div className="grid w-full gap-3 sm:grid-cols-2 lg:max-w-xl">
+          <div className="space-y-1">
+            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Calendar className="size-3.5" />
+              Mês de referência
+            </label>
+            <Input
+              type="month"
+              className="h-10 bg-white"
+              value={selectedMonth}
+              onChange={(e) => {
+                if (e.target.value) setSelectedMonth(e.target.value);
+              }}
+            />
+          </div>
+
+          {(isAdmin || byClient.length > 1) ? (
+            <div className="space-y-1">
+              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Building2 className="size-3.5" />
+                Cliente (Imobiliária)
+              </label>
+              <Select
+                value={selectedClientId}
+                onValueChange={(value) => {
+                  setSelectedClientId(value);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-10 bg-white">
+                  <SelectValue placeholder="Todos os clientes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todos os clientes (Geral)</SelectItem>
+                  {byClient.map((client) => (
+                    <SelectItem key={client.id} value={client.id}>
+                      {client.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+        </div>
+
+        {selectedClientId !== "ALL" ||
+        selectedMonth !== getCurrentMonthValue() ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 gap-1.5 text-xs text-muted-foreground"
+            onClick={() => {
+              setSelectedClientId("ALL");
+              setSelectedMonth(getCurrentMonthValue());
+              setPage(1);
+            }}
+          >
+            <FilterX className="size-3.5" />
+            Limpar filtros
+          </Button>
+        ) : null}
+      </div>
+
+      {/* Cards de Indicadores */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard
+          label="Ativos no Mês"
+          value={displayedTotals.activeMonth}
+          description={`Assinados em ${formatMonthLabel(selectedMonth)}`}
+          icon={<CheckCircle2 className="size-4.5 text-emerald-600" />}
+        />
+        <MetricCard
+          label="Ativos Consolidado"
+          value={displayedTotals.activeConsolidated}
+          description="Total de contratos assinados"
+          icon={<ShieldCheck className="size-4.5 text-primary" />}
+        />
+        <MetricCard
+          label="Aprovados (Não Assinados)"
+          value={displayedTotals.approvedNotSigned}
+          description="Aguardando geração ou assinatura"
+          icon={<FileClock className="size-4.5 text-amber-600" />}
+        />
+        <MetricCard
+          label="Reprovados"
+          value={displayedTotals.rejected}
+          description="Análises reprovadas"
+          icon={<XCircle className="size-4.5 text-rose-600" />}
+        />
+      </div>
+
+      {/* Resumo por Cliente */}
+      {(isAdmin || byClient.length > 1) && byClient.length > 0 ? (
+        <div className="rounded-3xl border bg-white/85 shadow-sm backdrop-blur overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5">
+            <div className="flex items-center gap-2">
+              <Building2 className="size-4.5 text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">
+                Resumo de Contratos por Cliente
+              </h2>
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Clique em um cliente para filtrar
+            </span>
+          </div>
+          <div className="overflow-x-auto max-h-72">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-stone-50/70">
+                  <TableHead>Cliente</TableHead>
+                  <TableHead className="text-right">Ativos (Mês)</TableHead>
+                  <TableHead className="text-right">Ativos (Consolidado)</TableHead>
+                  <TableHead className="text-right">Aprovados (Não Assinados)</TableHead>
+                  <TableHead className="text-right">Reprovados</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {byClient.map((client) => {
+                  const isSelected = selectedClientId === client.id;
+                  return (
+                    <TableRow
+                      key={client.id}
+                      onClick={() => {
+                        setSelectedClientId(isSelected ? "ALL" : client.id);
+                        setPage(1);
+                      }}
+                      className={cn(
+                        "cursor-pointer transition-colors",
+                        isSelected
+                          ? "bg-primary/5 font-medium"
+                          : "hover:bg-stone-50/70",
+                      )}
+                    >
+                      <TableCell className="font-medium text-foreground">
+                        {client.name}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-emerald-700 font-semibold">
+                        {client.activeMonth}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-semibold">
+                        {client.activeConsolidated}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-amber-700 font-semibold">
+                        {client.approvedNotSigned}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-rose-700 font-semibold">
+                        {client.rejected}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      ) : null}
 
       {/* Seletor de abas estilizado */}
       <div className="flex flex-wrap items-center gap-2">

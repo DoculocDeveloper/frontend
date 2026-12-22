@@ -292,6 +292,10 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
     totalDoculocPaid: 0,
     totalPartnerPaid: 0,
   };
+  const averageDoculocTicket =
+    totals.contractsCount > 0
+      ? totals.totalAdminFee / totals.contractsCount
+      : 0;
   const items = data?.items ?? [];
   const filteredItems = items.filter((item) => {
     if (doculocFilter !== "ALL" && item.doculocPayout.status !== doculocFilter) {
@@ -497,9 +501,9 @@ export function FinancialPage({ isAdmin = false }: { isAdmin?: boolean }) {
           icon={<FileCheck2 className="size-4.5 text-primary" />}
         />
         <MetricCard
-          label="Ticket Médio"
-          value={formatCurrency(totals.averageTicket)}
-          description="Média por contrato assinado"
+          label="Ticket Médio (10%)"
+          value={formatCurrency(averageDoculocTicket)}
+          description={`Pacote garantido: ${formatCurrency(totals.averageTicket)}`}
           icon={<TrendingUp className="size-4.5 text-indigo-600" />}
         />
       </div>
