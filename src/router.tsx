@@ -11,6 +11,7 @@ import { RealEstateSettingsPage } from "./app/modules/real-estate/pages/settings
 import { NewApplicationPage } from "./app/modules/real-estate/pages/new-application";
 import { ApplicationsPage } from "./app/modules/applications/pages/applications-page";
 import { ContractsPage } from "./app/modules/applications/pages/contracts-page";
+import { ContractsReportsPage } from "./app/modules/applications/pages/contracts-reports-page";
 import { ApplicationDetailPage } from "./app/modules/applications/pages/application-detail";
 import { ContractDataPage } from "./app/modules/applications/pages/contract-data";
 import { ContestApplicationPage } from "./app/modules/applications/pages/contest-application";
@@ -93,6 +94,10 @@ export const router = createBrowserRouter([
         element: <ContractsPage />,
       },
       {
+        path: "contratos/relatorios",
+        element: <ContractsReportsPage />,
+      },
+      {
         path: "financeiro",
         element: <FinancialPage />,
       },
@@ -158,6 +163,10 @@ export const router = createBrowserRouter([
       {
         path: "contratos",
         element: <ContractsPage isAdmin />,
+      },
+      {
+        path: "contratos/relatorios",
+        element: <ContractsReportsPage isAdmin />,
       },
       {
         path: "financeiro",

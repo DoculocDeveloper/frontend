@@ -54,7 +54,18 @@ const adminItems: NavItem[] = [
     href: "/admin/dashboard",
     icon: LayoutDashboard,
     subItems: [
-      { title: "Contratos", href: "/admin/contratos", icon: FileClock },
+      {
+        title: "Contratos",
+        href: "/admin/contratos",
+        icon: FileClock,
+        subItems: [
+          {
+            title: "Relatórios",
+            href: "/admin/contratos/relatorios",
+            icon: BarChart3,
+          },
+        ],
+      },
       { title: "Financeiro", href: "/admin/financeiro", icon: Wallet },
       { title: "Relatórios", href: "/admin/relatorios", icon: BarChart3 },
     ],
@@ -79,7 +90,18 @@ const realEstateItems: NavItem[] = [
     href: "/real_estate/dashboard",
     icon: LayoutDashboard,
     subItems: [
-      { title: "Contratos", href: "/real_estate/contratos", icon: FileClock },
+      {
+        title: "Contratos",
+        href: "/real_estate/contratos",
+        icon: FileClock,
+        subItems: [
+          {
+            title: "Relatórios",
+            href: "/real_estate/contratos/relatorios",
+            icon: BarChart3,
+          },
+        ],
+      },
       { title: "Financeiro", href: "/real_estate/financeiro", icon: Wallet },
     ],
   },
@@ -106,7 +128,18 @@ const sellerItems: NavItem[] = [
     href: "/real_estate/dashboard",
     icon: LayoutDashboard,
     subItems: [
-      { title: "Contratos", href: "/real_estate/contratos", icon: FileClock },
+      {
+        title: "Contratos",
+        href: "/real_estate/contratos",
+        icon: FileClock,
+        subItems: [
+          {
+            title: "Relatórios",
+            href: "/real_estate/contratos/relatorios",
+            icon: BarChart3,
+          },
+        ],
+      },
       { title: "Financeiro", href: "/real_estate/financeiro", icon: Wallet },
     ],
   },
@@ -117,8 +150,8 @@ const sellerItems: NavItem[] = [
   },
 ];
 
-function isActivePath(pathname: string, href: string) {
-  if (href.endsWith("dashboard")) return pathname === href;
+function isActivePath(pathname: string, href: string, hasSubItems = false) {
+  if (href.endsWith("dashboard") || hasSubItems) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -188,7 +221,7 @@ export function AppSidebar() {
                 const isConsultasItem = item.href === "/admin/consultas";
                 const showUnreadBadge = isConsultasItem && unreadCount > 0;
                 const hasSubItems = Boolean(item.subItems?.length);
-                const isSubOpen = openMenus[item.href] ?? true;
+                const isSubOpen = openMenus[item.href] ?? false;
 
                 return (
                   <SidebarMenuItem key={item.href}>
@@ -254,25 +287,95 @@ export function AppSidebar() {
                           <SidebarMenuSub>
                             {item.subItems!.map((subItem) => {
                               const SubIcon = subItem.icon;
+                              const subHasChildren = Boolean(
+                                subItem.subItems?.length,
+                              );
                               const subActive = isActivePath(
                                 location.pathname,
                                 subItem.href,
+                                subHasChildren,
                               );
+                              const isNestedOpen =
+                                openMenus[subItem.href] ?? false;
                               return (
                                 <SidebarMenuSubItem key={subItem.href}>
-                                  <SidebarMenuSubButton
-                                    asChild
-                                    isActive={subActive}
-                                    className="rounded-xl"
-                                  >
-                                    <Link
-                                      to={subItem.href}
-                                      onClick={closeMobileNav}
+                                  <div className="relative flex items-center">
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      isActive={subActive}
+                                      className={`rounded-xl flex-1 ${subHasChildren ? "pr-7" : ""}`}
                                     >
-                                      <SubIcon className="size-4 shrink-0" />
-                                      <span>{subItem.title}</span>
-                                    </Link>
-                                  </SidebarMenuSubButton>
+                                      <Link
+                                        to={subItem.href}
+                                        onClick={() => {
+                                          if (subHasChildren) {
+                                            setOpenMenus((prev) => ({
+                                              ...prev,
+                                              [subItem.href]: true,
+                                            }));
+                                          }
+                                          closeMobileNav();
+                                        }}
+                                      >
+                                        <SubIcon className="size-4 shrink-0" />
+                                        <span>{subItem.title}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                    {subHasChildren ? (
+                                      <button
+                                        type="button"
+                                        aria-label={
+                                          isNestedOpen
+                                            ? `Recolher submenu de ${subItem.title}`
+                                            : `Expandir submenu de ${subItem.title}`
+                                        }
+                                        onClick={() =>
+                                          setOpenMenus((prev) => ({
+                                            ...prev,
+                                            [subItem.href]: !isNestedOpen,
+                                          }))
+                                        }
+                                        className="absolute right-1 flex size-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                      >
+                                        <ChevronRight
+                                          className={`size-3.5 transition-transform duration-200 ${
+                                            isNestedOpen ? "rotate-90" : ""
+                                          }`}
+                                        />
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                  {subHasChildren && isNestedOpen ? (
+                                    <SidebarMenuSub className="mr-0 pr-0">
+                                      {subItem.subItems!.map((nestedItem) => {
+                                        const NestedIcon = nestedItem.icon;
+                                        const nestedActive = isActivePath(
+                                          location.pathname,
+                                          nestedItem.href,
+                                        );
+                                        return (
+                                          <SidebarMenuSubItem
+                                            key={nestedItem.href}
+                                          >
+                                            <SidebarMenuSubButton
+                                              asChild
+                                              size="sm"
+                                              isActive={nestedActive}
+                                              className="rounded-xl"
+                                            >
+                                              <Link
+                                                to={nestedItem.href}
+                                                onClick={closeMobileNav}
+                                              >
+                                                <NestedIcon className="size-3.5 shrink-0" />
+                                                <span>{nestedItem.title}</span>
+                                              </Link>
+                                            </SidebarMenuSubButton>
+                                          </SidebarMenuSubItem>
+                                        );
+                                      })}
+                                    </SidebarMenuSub>
+                                  ) : null}
                                 </SidebarMenuSubItem>
                               );
                             })}

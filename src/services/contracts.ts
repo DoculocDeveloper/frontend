@@ -223,3 +223,35 @@ export async function getContractsSummary(params?: {
   });
   return response.data;
 }
+
+export type ContractSummaryCategory =
+  | "ACTIVE_MONTH"
+  | "ACTIVE_CONSOLIDATED"
+  | "APPROVED_NOT_SIGNED"
+  | "REJECTED";
+
+export type ContractSummaryDetailItem = {
+  applicationId: string;
+  contractId: string | null;
+  tenantName: string;
+  document: string;
+  documentType: "CPF" | "CNPJ";
+  requesterId: string;
+  requesterName: string;
+  status: string;
+  signatureStatus: string | null;
+  packageValue: number;
+  referenceDate: string;
+};
+
+export async function getContractSummaryDetails(params: {
+  category: ContractSummaryCategory;
+  month?: string;
+  requesterId?: string;
+}) {
+  const response = await api.get<{ items: ContractSummaryDetailItem[] }>(
+    "/contracts/summary/details",
+    { params },
+  );
+  return response.data;
+}
