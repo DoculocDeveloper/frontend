@@ -203,6 +203,15 @@ export type ContractClientSummary = {
   rejected: number;
 };
 
+export type MonthlyContractSeriesItem = {
+  month: string;
+  label: string;
+  generated: number;
+  active: number;
+  notSigned: number;
+  declined: number;
+};
+
 export type ContractsSummaryResponse = {
   month: string;
   totals: {
@@ -212,6 +221,7 @@ export type ContractsSummaryResponse = {
     rejected: number;
   };
   byClient: ContractClientSummary[];
+  monthlySeries: MonthlyContractSeriesItem[];
 };
 
 export async function getContractsSummary(params?: {

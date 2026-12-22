@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
+  BarChart3,
   Building2,
   Calendar,
   CheckCircle2,
@@ -157,6 +158,21 @@ export function ContractsReportsPage({ isAdmin = false }: { isAdmin?: boolean })
     queryFn: () => getContractsSummary({ month: selectedMonth }),
   });
 
+  const { data: clientScopedSummary } = useQuery({
+    queryKey: [
+      "contracts-summary-client",
+      selectedMonth,
+      activeRequesterId,
+      isAdmin,
+    ],
+    queryFn: () =>
+      getContractsSummary({
+        month: selectedMonth,
+        requesterId: activeRequesterId,
+      }),
+    enabled: Boolean(activeRequesterId),
+  });
+
   const { data: detailData, isLoading: isLoadingDetails } = useQuery({
     queryKey: [
       "contracts-summary-details",
@@ -204,6 +220,14 @@ export function ContractsReportsPage({ isAdmin = false }: { isAdmin?: boolean })
   const selectedClientSummary = activeRequesterId
     ? byClient.find((c) => c.id === activeRequesterId)
     : undefined;
+  const monthlySeries =
+    (activeRequesterId
+      ? clientScopedSummary?.monthlySeries
+      : summaryData?.monthlySeries) ?? [];
+  const maxMonthlyGenerated = Math.max(
+    1,
+    ...monthlySeries.map((m) => m.generated),
+  );
   const displayedTotals = selectedClientSummary
     ? {
         activeMonth: selectedClientSummary.activeMonth,
@@ -346,6 +370,172 @@ export function ContractsReportsPage({ isAdmin = false }: { isAdmin?: boolean })
           }
         />
       </div>
+
+      {/* Gráfico Geral de Barras Empilhadas por Mês */}
+      {monthlySeries.length > 0 ? (
+        <div className="rounded-3xl border bg-white/85 shadow-sm backdrop-blur overflow-hidden">
+          <div className="flex flex-col gap-3 border-b px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <BarChart3 className="size-4.5 text-primary" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Evolução Mensal de Contratos
+                </h2>
+                <Badge variant="secondary" className="rounded-full text-[11px]">
+                  {selectedClientSummary ? selectedClientSummary.name : "Geral"}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Barras empilhadas por mês de geração • a altura total representa os novos contratos gerados
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-emerald-500" />
+                Ativos
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-amber-500" />
+                Gerados (Não Assinados)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-rose-500" />
+                Declinados
+              </span>
+            </div>
+          </div>
+
+          <div className="p-5 overflow-x-auto">
+            <div className="min-w-[640px]">
+              <div className="relative h-60 flex items-end gap-2 sm:gap-3 pt-6 pb-2 border-b border-stone-200">
+                {/* Linhas de grade horizontais */}
+                {[0.25, 0.5, 0.75, 1].map((step) => (
+                  <div
+                    key={step}
+                    className="pointer-events-none absolute inset-x-0 border-t border-dashed border-stone-200/80"
+                    style={{ bottom: `${step * 82}%` }}
+                  />
+                ))}
+
+                {monthlySeries.map((item) => {
+                  const totalHeightPct =
+                    item.generated > 0
+                      ? Math.max(8, (item.generated / maxMonthlyGenerated) * 82)
+                      : 0;
+                  const activePct =
+                    item.generated > 0
+                      ? (item.active / item.generated) * 100
+                      : 0;
+                  const notSignedPct =
+                    item.generated > 0
+                      ? (item.notSigned / item.generated) * 100
+                      : 0;
+                  const declinedPct =
+                    item.generated > 0
+                      ? (item.declined / item.generated) * 100
+                      : 0;
+                  const isCurrentMonth = item.month === selectedMonth;
+
+                  return (
+                    <button
+                      key={item.month}
+                      type="button"
+                      onClick={() => setSelectedMonth(item.month)}
+                      title={`${item.label} — Novos gerados: ${item.generated} | Ativos: ${item.active} | Gerados (Não assinados): ${item.notSigned} | Declinados: ${item.declined}`}
+                      className={cn(
+                        "group relative flex-1 h-full flex flex-col items-center justify-end cursor-pointer rounded-xl px-1 transition-colors",
+                        isCurrentMonth
+                          ? "bg-primary/5"
+                          : "hover:bg-stone-50/80",
+                      )}
+                    >
+                      {/* Total de novos gerados no topo da barra */}
+                      <span
+                        className={cn(
+                          "mb-1 text-[11px] font-bold tabular-nums",
+                          item.generated > 0
+                            ? "text-foreground"
+                            : "text-muted-foreground/40",
+                        )}
+                      >
+                        {item.generated}
+                      </span>
+
+                      {/* Barra empilhada */}
+                      <div
+                        className="w-full max-w-[38px] flex flex-col-reverse overflow-hidden rounded-t-lg transition-all duration-500 shadow-xs"
+                        style={{ height: `${totalHeightPct}%` }}
+                      >
+                        {item.active > 0 ? (
+                          <div
+                            className="w-full bg-emerald-500 transition-all duration-300 group-hover:brightness-105"
+                            style={{ height: `${activePct}%` }}
+                          />
+                        ) : null}
+                        {item.notSigned > 0 ? (
+                          <div
+                            className="w-full bg-amber-500 transition-all duration-300 group-hover:brightness-105"
+                            style={{ height: `${notSignedPct}%` }}
+                          />
+                        ) : null}
+                        {item.declined > 0 ? (
+                          <div
+                            className="w-full bg-rose-500 transition-all duration-300 group-hover:brightness-105"
+                            style={{ height: `${declinedPct}%` }}
+                          />
+                        ) : null}
+                      </div>
+
+                      {/* Tooltip flutuante no hover */}
+                      <div className="pointer-events-none absolute -top-2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl border bg-stone-900 px-3 py-2 text-[11px] text-white shadow-lg group-hover:block">
+                        <p className="font-semibold mb-1 capitalize">
+                          {item.label}
+                        </p>
+                        <p className="text-stone-300">
+                          Novos gerados:{" "}
+                          <strong className="text-white">{item.generated}</strong>
+                        </p>
+                        <p className="text-emerald-300">
+                          Ativos: <strong>{item.active}</strong>
+                        </p>
+                        <p className="text-amber-300">
+                          Não assinados: <strong>{item.notSigned}</strong>
+                        </p>
+                        <p className="text-rose-300">
+                          Declinados: <strong>{item.declined}</strong>
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Rótulos dos meses no eixo X */}
+              <div className="flex items-center gap-2 sm:gap-3 pt-2">
+                {monthlySeries.map((item) => {
+                  const isCurrentMonth = item.month === selectedMonth;
+                  return (
+                    <button
+                      key={item.month}
+                      type="button"
+                      onClick={() => setSelectedMonth(item.month)}
+                      className={cn(
+                        "flex-1 text-center text-[11px] capitalize cursor-pointer rounded-md py-0.5 transition-colors",
+                        isCurrentMonth
+                          ? "font-bold text-primary bg-primary/10"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Visão por Cliente (Gráfico de Barras) */}
       {(isAdmin || byClient.length > 1) && byClient.length > 0 ? (
